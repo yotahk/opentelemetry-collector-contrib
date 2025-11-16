@@ -52,6 +52,9 @@ type Config struct {
 	// Export raw log string instead of log wrapper
 	// Required for emf logs
 	RawLog bool `mapstructure:"raw_log,omitempty"`
+
+	// TraceIDToXRay toggles converting OTLP trace IDs into the AWS X-Ray compatible format (1-xxxxxxxx-xxxxxxxxxxxxxxxx).
+	TraceIDToXRay bool `mapstructure:"trace_id_to_xray"`
 }
 
 var _ component.Config = (*Config)(nil)

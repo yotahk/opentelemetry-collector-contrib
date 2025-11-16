@@ -166,11 +166,17 @@ type cwLogBody struct {
 	DroppedAttributesCount uint32          `json:"dropped_attributes_count,omitempty"`
 	Flags                  uint32          `json:"flags,omitempty"`
 	TraceID                string          `json:"trace_id,omitempty"`
+	TraceIDXRay            string          `json:"traceId,omitempty"`
 	SpanID                 string          `json:"span_id,omitempty"`
 	Attributes             map[string]any  `json:"attributes,omitempty"`
 	Scope                  *scopeCwLogBody `json:"scope,omitempty"`
 	Resource               map[string]any  `json:"resource,omitempty"`
 }
+
+const (
+	xrayTraceIDLength    = 35
+	xrayIdentifierOffset = 11
+)
 
 func logToCWLog(resourceAttrs map[string]any, scope pcommon.InstrumentationScope, log plog.LogRecord, config *Config) (*cwlogs.Event, error) {
 	// TODO(jbd): Benchmark and improve the allocations.
@@ -208,6 +214,9 @@ func logToCWLog(resourceAttrs map[string]any, scope pcommon.InstrumentationScope
 		}
 		if traceID := log.TraceID(); !traceID.IsEmpty() {
 			body.TraceID = hex.EncodeToString(traceID[:])
+			if config != nil && config.TraceIDToXRay {
+				body.TraceIDXRay = formatTraceID(traceID)
+			}
 		}
 		if spanID := log.SpanID(); !spanID.IsEmpty() {
 			body.SpanID = hex.EncodeToString(spanID[:])
@@ -253,4 +262,17 @@ func attrsValue(attrs pcommon.Map) map[string]any {
 		out[k] = v.AsRaw()
 	}
 	return out
+}
+
+func formatTraceID(traceID pcommon.TraceID) string {
+	traceIDBytes := traceID[:]
+	var content [xrayTraceIDLength]byte
+
+	content[0] = '1'
+	content[1] = '-'
+	hex.Encode(content[2:10], traceIDBytes[:4])
+	content[10] = '-'
+	hex.Encode(content[xrayIdentifierOffset:], traceIDBytes[4:])
+
+	return string(content[:])
 }

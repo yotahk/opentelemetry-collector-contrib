@@ -73,6 +73,26 @@ func TestLogToCWLog(t *testing.T) {
 			},
 		},
 		{
+			name:     "trace id converted to xray",
+			resource: testResource(),
+			log:      testLogRecord(),
+			scope:    testScope(),
+			config: &Config{
+				TraceIDToXRay: true,
+			},
+			want: cwlogs.Event{
+				GeneratedTime: time.Now(),
+				InputLogEvent: types.InputLogEvent{
+					Timestamp: aws.Int64(1609719139),
+					Message:   aws.String(`{"body":"hello world","severity_number":5,"severity_text":"debug","dropped_attributes_count":4,"flags":1,"trace_id":"0102030405060708090a0b0c0d0e0f10","traceId":"1-01020304-05060708090a0b0c0d0e0f10","span_id":"0102030405060708","attributes":{"key1":1,"key2":"attr2"},"scope":{"name":"test-scope","version":"1.0.0","attributes":{"scope-attr":"value"}},"resource":{"host":"abc123","node":5}}`),
+				},
+				StreamKey: cwlogs.StreamKey{
+					LogGroupName:  "",
+					LogStreamName: "",
+				},
+			},
+		},
+		{
 			name:     "no resource",
 			resource: pcommon.NewResource(),
 			scope:    testScope(),
